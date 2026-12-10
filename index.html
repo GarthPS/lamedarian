@@ -206,6 +206,7 @@
       const impactRagdollImpulse = 6;
       const attackDuration = 0.42;
       const attackCooldown = 0.78;
+      const swingWindupAngle = -2.2;
       let round = 1;
       let message = "";
       let paused = false;
@@ -482,13 +483,14 @@
         const restingAngle = -0.12;
         const finalAngle = 1.15;
         const ease = (value) => value * value * (3 - 2 * value);
+        const easeOut = (value) => 1 - (1 - value) * (1 - value);
         if (f.parrying) return -0.85;
         if (f.attack > 0) {
           const progress = Math.max(0, Math.min(1, 1 - f.attack / attackDuration));
           const windup = Math.min(1, progress / 0.3);
-          if (progress < 0.3) return restingAngle + (-0.95 - restingAngle) * ease(windup);
+          if (progress < 0.3) return restingAngle + (swingWindupAngle - restingAngle) * ease(windup);
           const swing = (progress - 0.3) / 0.7;
-          return -0.95 + (finalAngle + 0.95) * ease(swing);
+          return swingWindupAngle + (finalAngle - swingWindupAngle) * easeOut(swing);
         }
         const elapsed = attackCooldown - f.cooldown;
         if (f.cooldown > 0 && elapsed >= attackDuration) {
@@ -672,14 +674,14 @@
         ctx.stroke();
         const swinging = f.attack > 0;
         const swordAngle = getSwordAngle(f);
-        if (swinging) {
+        if (swinging && 1 - f.attack / attackDuration >= 0.3) {
           const progress = 1 - f.attack / attackDuration;
           ctx.save();
           ctx.translate(18, -61 + crouch * 16);
           ctx.strokeStyle = `rgba(255, 226, 166, ${0.7 * (1 - progress)})`;
           ctx.lineWidth = 6;
           ctx.beginPath();
-          ctx.arc(0, 0, 60, swordAngle - 0.55, swordAngle + 0.08);
+          ctx.arc(0, 0, 60, swingWindupAngle, Math.max(swingWindupAngle, swordAngle));
           ctx.stroke();
           ctx.restore();
         }
