@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11131b">
+  <title>Lames du Nord — version sanglante</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Courier New", monospace;
+      background: #11131b;
+      color: #eee8d8;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 20px 36px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at 50% 0%, #272536 0, transparent 56%),
+        #11131b;
+    }
+
+    .cabinet { width: min(100%, 1000px); }
+
+    .masthead {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 0 0 14px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: #d7a65a;
+      font-size: 11px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 5vw, 40px);
+      line-height: 1;
+      letter-spacing: .06em;
+      text-shadow: 3px 3px 0 #542b32;
+    }
+
+    .round-label {
+      color: #b6b0a5;
+      font-size: 12px;
+      letter-spacing: .12em;
+      text-align: right;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .screen {
+      position: relative;
+      overflow: hidden;
+      border: 3px solid #625344;
+      background: #171a28;
+      box-shadow: 0 0 0 4px #24212a, 0 18px 55px #0009;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #10111bd9;
+      text-align: center;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .dialog {
+      max-width: 430px;
+      padding: 28px;
+      border: 2px solid #b98c4f;
+      background: #191925f2;
+      box-shadow: 6px 6px 0 #492d34;
+    }
+
+    .dialog h2 {
+      margin: 0 0 12px;
+      color: #f0c77c;
+      font-size: clamp(22px, 5vw, 34px);
+      letter-spacing: .08em;
+    }
+
+    .dialog p {
+      margin: 0 0 20px;
+      color: #d2cbbc;
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 0 22px;
+      border: 0;
+      background: #bd4d3e;
+      color: #fff3dc;
+      font: bold 13px "Courier New", monospace;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #712d30;
+    }
+
+    button:hover { background: #d35c47; }
+    button:focus-visible { outline: 3px solid #f0c77c; outline-offset: 4px; }
+
+    .help {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 14px 2px 0;
+      color: #a9a397;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .keys { color: #eee8d8; }
+    .note { text-align: right; }
+
+    @media (max-width: 560px) {
+      body { padding: 18px 12px 24px; }
+      .masthead { align-items: start; }
+      .round-label { font-size: 10px; }
+      .help { flex-direction: column; gap: 4px; }
+      .note { text-align: left; }
+      .dialog { padding: 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="cabinet">
+    <header class="masthead">
+      <div>
+        <p class="eyebrow">Un duel d'arcade · version sanglante</p>
+        <h1>LAMES DU NORD <span style="color:#c4161c">✚</span></h1>
+      </div>
+      <div class="round-label" id="roundLabel">Premier sang</div>
+    </header>
+
+    <section class="screen" aria-label="Arène de combat">
+      <canvas id="arena" width="960" height="540" aria-label="Jeu de duel à l'épée"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="dialog">
+          <h2 id="overlayTitle">Le duel commence</h2>
+          <p id="overlayText">Affronte le champion du Nord dans l'arène. Le premier à remporter deux manches sera couronné.</p>
+          <button id="startButton" type="button">Entrer dans l'arène</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="help">
+      <div><span class="keys">← →</span> avancer · <span class="keys">↑</span> sauter · <span class="keys">A</span> frapper · <span class="keys">E</span> estoc · <span class="keys">S</span> parer</div>
+      <div class="note">Conseil : pare au bon moment, puis riposte.</div>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#arena");
+      const ctx = canvas.getContext("2d");
+      const overlay = document.querySelector("#overlay");
+      const overlayTitle = document.querySelector("#overlayTitle");
+      const overlayText = document.querySelector("#overlayText");
+      const startButton = document.querySelector("#startButton");
+      const roundLabel = document.querySelector("#roundLabel");
+
+      const W = canvas.width;
+      const H = canvas.height;
+      const FLOOR = 428;
+      const keys = new Set();
+      const player = makeFighter(275, 1, false);
+      const rival = makeFighter(685, -1, true);
+      let state = "ready";
+      let playerWins = 0;
+      let rivalWins = 0;
+      let roundNumber = 1;
+      let lastTime = 0;
+      let roundPause = 0;
+      let shake = 0;
+      let message = "";
+      let messageTimer = 0;
+      let flash = 0;
+      let particles = [];
+      let pools = [];
+      let gashes = [];
+
+      function makeFighter(x, facing, cpu) {
+        return {
+          x, y: FLOOR, vx: 0, vy: 0, facing, cpu,
+          health: 100, wins: 0,
+          action: "idle", actionTime: 0, attackHit: false,
+          attackKind: "slash", cooldown: 0, stun: 0, walkTime: 0,
+          guardTime: 0, thinkTime: .25, jumpLock: false,
+          pendingAttack: null, pendingJump: false,
+          dead: false, bladeBlood: 0
+        };
+      }
+
+      function spawnSpray(x, y, facing, count, power) {
+        for (let i = 0; i < count; i++) {
+          particles.push({
+            x, y,
+            vx: facing * (60 + Math.random() * power) + (Math.random() - .5) * 90,
+            vy: -Math.random() * power * .9 - 40,
+            life: 1.6 + Math.random() * .9,
+            size: 2 + Math.floor(Math.random() * 4),
+            chunk: Math.random() < .12
+          });
+        }
+      }
+
+      function startRound() {
+        particles = [];
+        pools = [];
+        gashes = [];
+        flash = 0;
+        player.dead = rival.dead = false;
+        player.bladeBlood = rival.bladeBlood = 0;
+        player.x = 275;
+        rival.x = 685;
+        player.y = rival.y = FLOOR;
+        player.vx = rival.vx = player.vy = rival.vy = 0;
+        player.health = rival.health = 100;
+        player.action = rival.action = "idle";
+        player.actionTime = rival.actionTime = 0;
+        player.cooldown = rival.cooldown = 0;
+        player.stun = rival.stun = 0;
+        player.guardTime = rival.guardTime = 0;
+        rival.thinkTime = .25;
+        rival.pendingAttack = null;
+        rival.pendingJump = false;
+        player.attackHit = rival.attackHit = false;
+        state = "playing";
+        overlay.hidden = true;
+        roundLabel.textContent = `Manche ${roundNumber} · premier à 2`;
+        keys.clear();
+      }
+
+      function showOverlay(title, text, buttonText) {
+        overlayTitle.textContent = title;
+        overlayText.textContent = text;
+        startButton.textContent = buttonText;
+        overlay.hidden = false;
+      }
+
+      startButton.addEventListener("click", () => {
+        if (state === "paused") {
+          state = "playing";
+          overlay.hidden = true;
+          keys.clear();
+          return;
+        }
+        if (state === "matchOver") {
+          playerWins = rivalWins = 0;
+          roundNumber = 1;
+        }
+        startRound();
+      });
+
+      window.addEventListener("keydown", event => {
+        const key = event.key.toLowerCase();
+        if (["arrowleft", "arrowright", "arrowup", " "].includes(key)) event.preventDefault();
+        keys.add(key);
+        if (key === "escape" && state === "playing") {
+          state = "paused";
+          showOverlay("Duel suspendu", "Le champion attend votre retour.", "Reprendre le duel");
+        } else if (key === "enter" && state === "paused") {
+          state = "playing";
+          overlay.hidden = true;
+        } else if (key === "a" && state === "playing") {
+          beginAttack(player, "slash");
+        } else if (key === "e" && state === "playing") {
+          beginAttack(player, "thrust");
+        }
+      });
+
+      window.addEventListener("keyup", event => keys.delete(event.key.toLowerCase()));
+      window.addEventListener("blur", () => keys.clear());
+
+      function beginAttack(fighter, kind) {
+        if (fighter.action === "attack" || fighter.stun > 0 || fighter.cooldown > 0 || state !== "playing") return;
+        fighter.action = "attack";
+        fighter.attackKind = kind;
+        fighter.actionTime = 0;
+        fighter.attackHit = false;
+        fighter.cooldown = kind === "thrust" ? .75 : .58;
+      }
+
+      function updateFighter(f, opponent, dt) {
+        f.cooldown = Math.max(0, f.cooldown - dt);
+        f.guardTime = Math.max(0, f.guardTime - dt);
+        f.stun = Math.max(0, f.stun - dt);
+        f.facing = opponent.x >= f.x ? 1 : -1;
+        if (f.action === "attack") {
+          f.actionTime += dt;
+          const hitTime = f.attackKind === "thrust" ? .17 : .21;
+          const endTime = f.attackKind === "thrust" ? .43 : .48;
+          if (!f.attackHit && f.actionTime >= hitTime) {
+            f.attackHit = true;
+            resolveHit(f, opponent);
+          }
+          if (f.actionTime >= endTime) {
+            f.action = f.stun > 0 ? "stun" : "idle";
+          }
+        }
+        if (f.action === "stun") {
+          f.actionTime += dt;
+          if (f.stun <= 0) f.action = "idle";
+        }
+        if (f.action !== "attack") {
+          const input = f.cpu ? cpuInput(f, opponent, dt) : playerInput(f);
+          if (f.stun <= 0) {
+            f.vx = input.move * (f.action === "block" ? 65 : 178);
+            if (input.attack) beginAttack(f, input.attack);
+            if (input.block && f.action !== "attack") {
+              f.action = "block";
+              f.guardTime = .12;
+            } else if (f.action === "block") {
+              if (!input.block || f.guardTime <= 0) f.action = "idle";
+            } else if (f.action !== "stun" && f.action !== "attack") {
+              f.action = Math.abs(input.move) > .05 ? "walk" : "idle";
+            }
+            if (input.jump && f.y >= FLOOR && !f.jumpLock) {
+              f.vy = -425;
+              f.jumpLock = true;
+            }
+          } else {
+            f.vx *= .86;
+          }
+        } else {
+          f.vx = 0;
+        }
+
+        f.x += f.vx * dt;
+        f.x = Math.max(65, Math.min(W - 65, f.x));
+        if (f.y < FLOOR || f.vy < 0) {
+          f.vy += 1050 * dt;
+          f.y += f.vy * dt;
+          if (f.y >= FLOOR) {
+            f.y = FLOOR;
+            f.vy = 0;
+            f.jumpLock = false;
+          }
+        }
+        if (f.action === "walk") f.walkTime += dt * 12;
+      }
+
+      function playerInput(f) {
+        const move = (keys.has("arrowright") ? 1 : 0) -
+                     (keys.has("arrowleft") ? 1 : 0);
+        return {
+          move,
+          jump: keys.has("arrowup") || keys.has("w") || keys.has(" "),
+          block: keys.has("s"),
+          attack: null
+        };
+      }
+
+      function cpuInput(f, opponent, dt) {
+        f.thinkTime -= dt;
+        if (f.thinkTime <= 0) {
+          f.thinkTime = .12 + Math.random() * .16;
+          const distance = Math.abs(opponent.x - f.x);
+          if (distance < 155 && opponent.action === "attack" && Math.random() < .8) {
+            f.guardTime = .16 + Math.random() * .12;
+          }
+          if (distance < 145 && Math.random() < .76) {
+            f.pendingAttack = Math.random() < .55 ? "thrust" : "slash";
+          }
+          if (distance < 175 && Math.random() < .14) f.pendingJump = true;
+        }
+        const distance = Math.abs(opponent.x - f.x);
+        const move = distance > 95 ? (opponent.x > f.x ? 1 : -1) : distance < 66 ? (opponent.x > f.x ? -1 : 1) : 0;
+        const attack = f.pendingAttack;
+        f.pendingAttack = null;
+        const jump = Boolean(f.pendingJump);
+        f.pendingJump = false;
+        return {
+          move,
+          jump,
+          block: f.guardTime > 0 && distance < 155 && opponent.action === "attack",
+          attack
+        };
+      }
+
+      function resolveHit(attacker, defender) {
+        const distance = Math.abs(attacker.x - defender.x);
+        const reach = attacker.attackKind === "thrust" ? 132 : 108;
+        const onGround = defender.y >= FLOOR - 68;
+        if (distance > reach || !onGround) return;
+        const facingTarget = (defender.x - attacker.x) * attacker.facing > 0;
+        if (!facingTarget) return;
+        if (defender.action === "block" && defender.facing === -attacker.facing) {
+          defender.stun = Math.max(defender.stun, .14);
+          message = "PARADE !";
+          messageTimer = .45;
+          return;
+        }
+        const damage = attacker.attackKind === "thrust" ? 15 : 12;
+        defender.health = Math.max(0, defender.health - damage);
+        defender.stun = .34;
+        defender.action = "stun";
+        defender.vx = attacker.facing * 95;
+        shake = 12;
+        flash = .35;
+        attacker.bladeBlood = 2.5;
+        const woundY = attacker.attackKind === "thrust" ? -62 : -72;
+        gashes.push({ side: attacker.facing, y: woundY, owner: defender, length: 26 + Math.random() * 22 });
+        spawnSpray(defender.x, defender.y + woundY, attacker.facing, 40, 420);
+        if (attacker.attackKind === "slash") spawnSpray(defender.x, defender.y - 30, attacker.facing, 20, 300);
+        message = defender.health === 0
+          ? "DÉCAPITÉ !"
+          : attacker.attackKind === "thrust" ? "ÉVENTRÉ !" : "TRANCHÉ !";
+        messageTimer = .6;
+        if (defender.health === 0) {
+          defender.dead = true;
+          spawnSpray(defender.x, defender.y - 80, attacker.facing, 90, 520);
+          finishRound(attacker);
+        }
+      }
+
+      function finishRound(winner) {
+        if (state !== "playing") return;
+        state = "roundOver";
+        winner.wins++;
+        if (winner === player) playerWins++;
+        else rivalWins++;
+        roundPause = 1.25;
+      }
+
+      function advanceRound() {
+        if (playerWins >= 2 || rivalWins >= 2) {
+          state = "matchOver";
+          const playerWon = playerWins > rivalWins;
+          showOverlay(
+            playerWon ? "Victoire !" : "Le champion l'emporte",
+            playerWon ? "L'arène scande votre nom. Vous êtes le nouveau champion du Nord !" : "Le champion du Nord conserve sa couronne. Une revanche vous attend.",
+            "Nouvelle partie"
+          );
+          return;
+        }
+        roundNumber++;
+        state = "betweenRounds";
+        roundLabel.textContent = `Manche ${roundNumber} · premier à 2`;
+        showOverlay("Manche remportée", `${playerWins} — ${rivalWins}. Le prochain duel commence quand vous êtes prêt.`, "Manche suivante");
+      }
+
+      function updateGore(dt) {
+        flash = Math.max(0, flash - dt * 1.5);
+        player.bladeBlood = Math.max(0, player.bladeBlood - dt);
+        rival.bladeBlood = Math.max(0, rival.bladeBlood - dt);
+        for (const p of particles) {
+          p.vy += 900 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.y >= FLOOR + 24) {
+            p.life = 0;
+            if (pools.length < 140) pools.push({ x: p.x, w: 6 + Math.random() * 14, h: 2 + Math.random() * 3 });
+          }
+        }
+        particles = particles.filter(p => p.life > 0 && p.y < H);
+      }
+
+      function update(dt) {
+        updateGore(dt);
+        if (state === "playing") {
+          updateFighter(player, rival, dt);
+          updateFighter(rival, player, dt);
+          const gap = rival.x - player.x;
+          if (gap < 54) {
+            const push = (54 - gap) / 2;
+            player.x -= push;
+            rival.x += push;
+          }
+        } else if (state === "roundOver") {
+          roundPause -= dt;
+          if (roundPause <= 0) advanceRound();
+        }
+        if (messageTimer > 0) messageTimer -= dt;
+        shake = Math.max(0, shake - dt * 28);
+      }
+
+      function rect(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+
+      function drawBackground() {
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, "#25263a");
+        sky.addColorStop(.58, "#65434b");
+        sky.addColorStop(1, "#bd7952");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "#c99a8a";
+        ctx.beginPath();
+        ctx.arc(760, 108, 38, 0, Math.PI * 2);
+        ctx.fill();
+        rect(0, 228, W, 2, "#c98368");
+
+        // Distant, blocky mountain silhouettes.
+        ctx.fillStyle = "#373247";
+        ctx.beginPath();
+        ctx.moveTo(0, 275); ctx.lineTo(115, 128); ctx.lineTo(213, 273);
+        ctx.lineTo(326, 158); ctx.lineTo(456, 278); ctx.lineTo(580, 139);
+        ctx.lineTo(723, 276); ctx.lineTo(841, 164); ctx.lineTo(960, 282);
+        ctx.lineTo(960, 355); ctx.lineTo(0, 355); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#51404a";
+        ctx.beginPath();
+        ctx.moveTo(0, 314); ctx.lineTo(136, 219); ctx.lineTo(254, 316);
+        ctx.lineTo(418, 211); ctx.lineTo(551, 318); ctx.lineTo(728, 213);
+        ctx.lineTo(865, 313); ctx.lineTo(960, 235); ctx.lineTo(960, 370);
+        ctx.lineTo(0, 370); ctx.closePath(); ctx.fill();
+
+        // Arena wall and torchlit stands.
+        rect(0, 300, W, 115, "#322d38");
+        for (let x = 0; x < W; x += 48) {
+          rect(x, 300, 2, 115, "#473640");
+          rect(x + 2, 330, 46, 2, "#473640");
+          rect(x + 18, 301, 2, 29, "#473640");
+          rect(x + 37, 332, 2, 27, "#473640");
+        }
+        for (let x = 55; x < W; x += 110) {
+          rect(x, 264, 5, 38, "#3c2930");
+          rect(x - 5, 257, 15, 8, "#d28c48");
+          rect(x - 2, 249, 9, 8, "#f3ca69");
+          rect(x, 245, 5, 4, "#ffe6a0");
+        }
+
+        // Ground.
+        rect(0, 414, W, 126, "#25212b");
+        rect(0, 414, W, 6, "#d29a61");
+        for (let x = 0; x < W; x += 64) {
+          rect(x, 435 + (x % 3) * 8, 32, 2, "#3a3038");
+          rect(x + 28, 474 + (x % 2) * 11, 25, 2, "#342c36");
+        }
+        rect(0, 520, W, 20, "#171820");
+
+        // Blood pools soaking into the sand.
+        for (const pool of pools) {
+          ctx.fillStyle = "#6e0f14";
+          ctx.beginPath();
+          ctx.ellipse(pool.x, FLOOR + 6, pool.w, pool.h, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawParticles() {
+        for (const p of particles) {
+          ctx.fillStyle = p.chunk ? "#4a0a0e" : (p.life > .8 ? "#b0141c" : "#6e0f14");
+          ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
+      }
+
+      function drawGashes(f) {
+        for (const g of gashes) {
+          if (g.owner !== f) continue;
+          ctx.save();
+          ctx.translate(Math.round(f.x), Math.round(f.y));
+          ctx.fillStyle = "#7a0d12";
+          ctx.fillRect(-14, g.y - 4, g.length * .6, 3);
+          ctx.fillStyle = "#c4161c";
+          ctx.fillRect(-14 + g.length * .15, g.y - 2, g.length * .45, 2);
+          ctx.restore();
+        }
+      }
+
+      function drawHealthBar(x, y, width, health, color, name, reverse) {
+        ctx.fillStyle = "#171721";
+        ctx.fillRect(x - 4, y - 4, width + 8, 25);
+        ctx.strokeStyle = "#d5b479";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 3, y - 3, width + 6, 23);
+        const fill = Math.round(width * health / 100);
+        ctx.fillStyle = color;
+        if (reverse) ctx.fillRect(x + width - fill, y, fill, 17);
+        else ctx.fillRect(x, y, fill, 17);
+        ctx.fillStyle = "#eee6d4";
+        ctx.font = "bold 15px Courier New";
+        ctx.textAlign = reverse ? "right" : "left";
+        ctx.fillText(name, reverse ? x + width : x, y - 11);
+      }
+
+      function drawHud() {
+        drawHealthBar(54, 48, 340, player.health, "#4f9aa1", "ERIK", false);
+        drawHealthBar(566, 48, 340, rival.health, "#b94f45", "LE CHAMPION", true);
+        ctx.textAlign = "center";
+        ctx.font = "bold 20px Courier New";
+        ctx.fillStyle = "#f1d49a";
+        ctx.fillText("VS", W / 2, 65);
+        for (let i = 0; i < 2; i++) {
+          rect(420 + i * 18, 83, 10, 10, i < playerWins ? "#f0c77c" : "#514853");
+          rect(530 + i * 18, 83, 10, 10, i < rivalWins ? "#f0c77c" : "#514853");
+        }
+        if (messageTimer > 0) {
+          ctx.globalAlpha = Math.min(1, messageTimer * 2.5);
+          ctx.fillStyle = "#fff0c4";
+          ctx.font = "bold 28px Courier New";
+          ctx.textAlign = "center";
+          ctx.fillText(message, W / 2, 155);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawFighter(f) {
+        const airborne = FLOOR - f.y;
+        ctx.save();
+        ctx.translate(Math.round(f.x), Math.round(f.y));
+        if (f.dead) {
+          // Fallen body: lying in its own blood.
+          ctx.rotate(-f.facing * Math.PI / 2);
+          ctx.translate(0, 20);
+          ctx.scale(f.facing, 1);
+          rect(-30, -20, 60, 14, f.cpu ? "#9b493e" : "#3e7882");
+          rect(-38, -16, 16, 14, "#d5b479");
+          rect(-40, -22, 14, 12, "#ddb17d");
+          ctx.fillStyle = "#8a1218";
+          ctx.fillRect(-42, -2, 48, 8);
+          ctx.restore();
+          return;
+        }
+        ctx.scale(f.facing, 1);
+        const bob = f.action === "walk" ? Math.sin(f.walkTime) * 2 : 0;
+        const body = f.cpu ? "#9b493e" : "#3e7882";
+        const shadow = f.cpu ? "#632f37" : "#294f62";
+        const cloth = f.cpu ? "#c2764a" : "#72a6a0";
+        const skin = "#ddb17d";
+        const hair = f.cpu ? "#392733" : "#4a352c";
+        const legShift = f.action === "walk" ? Math.sin(f.walkTime) * 5 : 0;
+
+        ctx.globalAlpha = Math.max(.25, 1 - airborne / 500);
+        ctx.fillStyle = "#17151c99";
+        ctx.beginPath();
+        ctx.ellipse(0, 2 + airborne, 29 - airborne * .04, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.translate(0, -airborne);
+
+        // Boots, legs and tunic.
+        rect(-19 + legShift, -27 + bob, 15, 22, shadow);
+        rect(5 - legShift, -27 - bob, 15, 22, body);
+        rect(-23 + legShift, -8 + bob, 20, 7, "#201d24");
+        rect(2 - legShift, -8 - bob, 21, 7, "#201d24");
+        rect(-16, -58 + bob, 34, 34, body);
+        rect(-12, -54 + bob, 25, 24, cloth);
+        rect(-17, -29 + bob, 37, 5, "#d0a45f");
+        rect(-3, -29 + bob, 7, 5, "#f0cc7d");
+
+        // Head, hair and face.
+        rect(-11, -78 + bob, 25, 23, skin);
+        rect(-14, -82 + bob, 25, 10, hair);
+        rect(-15, -76 + bob, 7, 13, hair);
+        rect(7, -70 + bob, 4, 3, "#352a2a");
+        rect(10, -63 + bob, 7, 3, "#a76050");
+        if (f.cpu) {
+          rect(-14, -57 + bob, 27, 5, "#d5c9b0");
+          rect(-8, -56 + bob, 4, 3, "#443c43");
+          rect(2, -56 + bob, 4, 3, "#443c43");
+        }
+
+        // Rear arm.
+        rect(-22, -53 + bob, 9, 24, skin);
+        rect(-24, -34 + bob, 12, 8, "#d0a45f");
+
+        // Sword arm and blade.
+        const attack = f.action === "attack";
+        const progress = attack ? f.actionTime / .48 : 0;
+        let angle = f.action === "block" ? -.9 : .2;
+        if (attack) angle = f.attackKind === "thrust" ? -.05 : (-1.9 + progress * 3.5);
+        if (f.action === "stun") angle = .9;
+        ctx.save();
+        ctx.translate(13, -51 + bob);
+        ctx.rotate(angle);
+        rect(-2, -1, 13, 9, skin);
+        rect(7, 1, 8, 4, "#9a633d");
+        const bloody = f.bladeBlood > 0;
+        rect(14, -1, 37, 5, bloody ? "#8a2326" : "#b5d3d1");
+        rect(16, 0, 31, 2, bloody ? "#c4161c" : "#edf0d9");
+        if (bloody) {
+          rect(22, 3, 2, 5, "#7a0d12");
+          rect(40, 3, 2, 4, "#7a0d12");
+        }
+        ctx.beginPath();
+        ctx.moveTo(51, -1);
+        ctx.lineTo(58, 1.5);
+        ctx.lineTo(51, 4);
+        ctx.closePath();
+        ctx.fillStyle = bloody ? "#8a2326" : "#dfe6dc";
+        ctx.fill();
+        rect(10, -5, 4, 13, "#e1bc70");
+        ctx.restore();
+
+        // Block sparks / impact glint.
+        if (f.action === "block") {
+          rect(48, -73, 4, 4, "#ffe28a");
+          rect(54, -67, 3, 3, "#f4be69");
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (shake > 0) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+        drawBackground();
+        drawFighter(player);
+        drawFighter(rival);
+        drawGashes(player);
+        drawGashes(rival);
+        drawParticles();
+        drawHud();
+        if (flash > 0) {
+          ctx.globalAlpha = flash * .45;
+          ctx.fillStyle = "#6e0000";
+          ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore();
+      }
+
+      function frame(time) {
+        const dt = Math.min(.033, (time - lastTime) / 1000 || 0);
+        lastTime = time;
+        update(dt);
+        render();
+        requestAnimationFrame(frame);
+      }
+
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
