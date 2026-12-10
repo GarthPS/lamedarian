@@ -61,8 +61,8 @@ Les outils de test peuvent être utilisés pendant le développement, mais ne do
 
 ## Points en suspens
 
-- **Chargement de WebAssembly avec `file://`** : le chargement d'un fichier `.wasm` via `fetch` ou `WebAssembly.instantiateStreaming` peut être bloqué dans ce contexte. Il faut définir une solution compatible avec l'exigence sans serveur avant de retenir l'architecture.
-- **Compilation de `engine.wat`** : la chaîne de compilation WAT vers WASM et la façon de fournir ou régénérer le binaire restent à définir.
+- **Chargement de WebAssembly avec `file://`** : le moteur est instancié à partir de données Base64 dans `js/wasm-engine.js`, sans `fetch`; l'ouverture locale ne dépend donc pas d'un serveur.
+- **Compilation de `engine.wat`** : la façon de compiler la source WAT et de régénérer les données Base64 intégrées reste à documenter.
 - **Évolutions fonctionnelles** : des évolutions sont possibles, mais aucune nouvelle fonctionnalité précise n'est incluse à ce stade.
 - **Améliorations de l'interface et corrections** : les changements concrets et leur ampleur seront fixés après inspection du jeu.
 - **Tests automatisés** : confirmer les outils déjà disponibles et les parcours/règles critiques à couvrir.
