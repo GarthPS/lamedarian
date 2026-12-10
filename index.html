@@ -212,6 +212,7 @@
       let paused = false;
       let messageUntil = 0;
       let nextRoundTimeout;
+      let keyRestartPending = false;
       let lastTime = 0;
 
       function fighter(x, color, accent, facing, player) {
@@ -249,9 +250,15 @@
       window.addEventListener("keydown", (event) => {
         if (message) {
           event.preventDefault();
-          clearTimeout(nextRoundTimeout);
-          nextRoundTimeout = undefined;
-          resetRound();
+          if (!keyRestartPending) {
+            clearTimeout(nextRoundTimeout);
+            keyRestartPending = true;
+            nextRoundTimeout = window.setTimeout(() => {
+              nextRoundTimeout = undefined;
+              keyRestartPending = false;
+              resetRound();
+            }, 500);
+          }
           return;
         }
         if ((event.key === "Escape" || event.key.toLowerCase() === "p") && !event.repeat) {
@@ -290,6 +297,7 @@
       document.querySelector("#restart").addEventListener("click", () => {
         clearTimeout(nextRoundTimeout);
         nextRoundTimeout = undefined;
+        keyRestartPending = false;
         round = 1;
         paused = false;
         pauseButton.textContent = "Pause";
@@ -558,6 +566,7 @@
                 round += 1;
                 nextRoundTimeout = window.setTimeout(() => {
                   nextRoundTimeout = undefined;
+                  keyRestartPending = false;
                   resetRound();
                 }, 2200);
               }
