@@ -11,7 +11,10 @@ const pauseButton = document.querySelector("#pause");
 function frame(time) {
   const dt = Math.min((time - lastTime) / 1000 || 0, 0.033);
   lastTime = time;
-  if (!message && !paused) {
+  if (message && !paused) {
+    if (hero.defeated) updateDefeatAnimation(hero, dt);
+    if (rival.defeated) updateDefeatAnimation(rival, dt);
+  } else if (!paused) {
     updateFighter(hero, dt);
     updateFighter(rival, dt);
     hero.facing = hero.x < rival.x ? 1 : -1;

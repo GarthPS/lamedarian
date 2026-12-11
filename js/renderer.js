@@ -36,22 +36,45 @@ function drawBackground() {
 }
 
 function drawFighter(f) {
-  const crouch = f.crouchPose;
-  const bob = f.grounded && !f.rolling ? Math.sin(performance.now() / 260 + (f.player ? 0 : Math.PI)) * 2 : 0;
-  const y = f.y + bob;
+  const fallProgress = f.defeated ? Math.min(1, f.fallTime / defeatFallDuration) : 0;
+  const dropProgress = Math.min(1, fallProgress / 0.55);
+  const dropEase = dropProgress * dropProgress * (3 - 2 * dropProgress);
+  const fallProgressAfterDrop = Math.max(0, Math.min(1, (fallProgress - 0.3) / 0.7));
+  const fallEase = fallProgressAfterDrop * fallProgressAfterDrop * (3 - 2 * fallProgressAfterDrop);
+  const crouch = Math.min(1, f.crouchPose + dropEase * 0.7);
+  const bob = !f.defeated && f.grounded && !f.rolling
+    ? Math.sin(performance.now() / 260 + (f.player ? 0 : Math.PI)) * 2
+    : 0;
   const headTop = -95 + crouch * 22;
   const torsoTop = -75 + crouch * 17;
   const torsoBottom = -47 + crouch * 12;
   const impactLegFlail = Math.max(-8, Math.min(8, f.impactAngularVelocity * 1.1));
   const legStride = Math.sin(f.legPhase) * (!f.grounded ? 5 : Math.abs(f.vx) > 5 ? 10 : 0) + impactLegFlail;
   const legTuck = (!f.grounded ? 7 : 0) + Math.abs(f.impactAngle) * 8;
+  const fallAngle = f.fallDirection * 1.45 * fallEase;
+  const footX = Math.max(
+    Math.abs(-18 - crouch * 5 + legStride * 1.5),
+    Math.abs(18 + crouch * 5 - legStride * 1.5)
+  );
+  const footY = -12 - legTuck * 1.5 + 6;
+  const fallBottom = -40 + footX * Math.abs(Math.sin(fallAngle)) + (footY + 40) * Math.cos(fallAngle);
   ctx.save();
+  const y = f.defeated
+    ? f.y + dropEase * (floor - fallBottom - f.y)
+    : f.y + bob;
   ctx.translate(f.x, y);
   ctx.scale(f.facing, 1);
-  ctx.fillStyle = "#17141a";
+  ctx.fillStyle = f.defeated
+    ? `rgba(23, 20, 26, ${0.9 - fallEase * 0.15})`
+    : "#17141a";
   ctx.beginPath();
-  ctx.ellipse(0, 2, 35, 9, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, f.defeated ? floor - y + 2 : 2, 35 + fallEase * 25, 9 - fallEase * 3, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (f.defeated) {
+    ctx.translate(0, -40);
+    ctx.rotate(fallAngle);
+    ctx.translate(0, 40);
+  }
   if (f.rolling) {
     const progress = 1 - f.dashTime / f.rollDuration;
     ctx.translate(0, -32);
@@ -119,7 +142,7 @@ function drawFighter(f) {
   ctx.moveTo(1, -69 + crouch * 13);
   ctx.lineTo(19, -60 + crouch * 16);
   ctx.stroke();
-  const swinging = f.attack > 0;
+  const swinging = !f.defeated && f.attack > 0;
   const swordAngle = getSwordAngle(f);
   if (swinging && 1 - f.attack / attackDuration >= 0.3) {
     const progress = 1 - f.attack / attackDuration;
@@ -132,16 +155,18 @@ function drawFighter(f) {
     ctx.stroke();
     ctx.restore();
   }
-  ctx.save();
-  ctx.translate(18, -61 + crouch * 16);
-  ctx.rotate(swordAngle);
-  ctx.fillStyle = "#d4b26d";
-  ctx.fillRect(-2, -2, 8, 4);
-  ctx.fillStyle = "#dedbd1";
-  ctx.fillRect(5, -2, swinging ? 64 : 48, 4);
-  ctx.fillStyle = "#fff1ce";
-  ctx.fillRect(9, -1, swinging ? 48 : 35, 1);
-  ctx.restore();
+  if (!f.defeated) {
+    ctx.save();
+    ctx.translate(18, -61 + crouch * 16);
+    ctx.rotate(swordAngle);
+    ctx.fillStyle = "#d4b26d";
+    ctx.fillRect(-2, -2, 8, 4);
+    ctx.fillStyle = "#dedbd1";
+    ctx.fillRect(5, -2, swinging ? 64 : 48, 4);
+    ctx.fillStyle = "#fff1ce";
+    ctx.fillRect(9, -1, swinging ? 48 : 35, 1);
+    ctx.restore();
+  }
   ctx.restore();
   ctx.restore();
 }
@@ -171,7 +196,9 @@ function draw() {
   ctx.textAlign = "left";
   drawFighter(hero);
   drawFighter(rival);
-  if (message && performance.now() < messageUntil) {
+  const defeatFallFinished = (hero.defeated && hero.fallTime >= defeatFallDuration) ||
+    (rival.defeated && rival.fallTime >= defeatFallDuration);
+  if (message && defeatFallFinished && performance.now() < messageUntil) {
     ctx.fillStyle = "#160f12cc";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#f5ca78";

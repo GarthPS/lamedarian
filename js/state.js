@@ -18,6 +18,7 @@ function fighter(x, color, accent, facing, player) {
     x, y: floor, vx: 0, vy: 0, color, accent, facing, player,
     legPhase: 0,
     impactAngle: 0, impactAngularVelocity: 0,
+    fallTime: 0, fallDirection: 1, defeated: false,
     lastMoveDirection: facing,
     health: 100, grounded: true, crouching: false, crouchPose: 0,
     dodging: false, dodgeTime: 0, dodgeKey: "",

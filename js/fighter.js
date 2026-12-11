@@ -123,3 +123,7 @@ function updateFighter(f, dt) {
     - f.impactAngularVelocity * impactRagdollDamping) * dt;
   f.impactAngle = Math.max(-0.65, Math.min(0.65, f.impactAngle + f.impactAngularVelocity * dt));
 }
+
+function updateDefeatAnimation(f, dt) {
+  f.fallTime = Math.min(defeatFallDuration, f.fallTime + dt);
+}

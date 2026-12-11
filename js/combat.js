@@ -77,6 +77,7 @@ function bladeHitsFighter(attacker, defender) {
 }
 
 function resolveAttack(attacker, defender) {
+  if (message) return;
   if (attacker.attack <= 0.18 && attacker.attack > 0 && !attacker.hitThisAttack) {
     const distance = (defender.x - attacker.x) * attacker.facing;
     const vertical = Math.abs(defender.y - attacker.y);
@@ -95,6 +96,10 @@ function resolveAttack(attacker, defender) {
         defender.vx = attacker.facing * 260;
         applyImpactRagdoll(defender, attacker.facing, 1);
         if (defender.health === 0) {
+          defender.defeated = true;
+          defender.fallDirection = -1;
+          defender.rolling = false;
+          defender.dashTime = 0;
           message = attacker.player ? "Victoire !" : "Défaite…";
           messageUntil = performance.now() + 2200;
           round += 1;
