@@ -66,6 +66,16 @@ function bladeHitsFighter(attacker, defender) {
   const headTop = defender.y - 95 + defender.crouchPose * 22;
   const torsoTop = defender.y - 75 + defender.crouchPose * 17;
   const torsoBottom = defender.y - 47 + defender.crouchPose * 12;
+  const crouch = defender.crouchPose;
+  const impactLegFlail = Math.max(-8, Math.min(8, defender.impactAngularVelocity * 1.1));
+  const legStride = Math.sin(defender.legPhase) * (!defender.grounded ? 5 : Math.abs(defender.vx) > 5 ? 10 : 0) + impactLegFlail;
+  const legTuck = (!defender.grounded ? 7 : 0) + Math.abs(defender.impactAngle) * 8;
+  const legSegments = [
+    [-8, -49 + crouch * 8, -16 - crouch * 5 + legStride, -27 + crouch * 8 - legTuck],
+    [-16 - crouch * 5 + legStride, -27 + crouch * 8 - legTuck, -18 - crouch * 5 + legStride * 1.5, -12 - legTuck * 1.5],
+    [8, -49 + crouch * 8, 16 + crouch * 5 - legStride, -27 + crouch * 8 - legTuck],
+    [16 + crouch * 5 - legStride, -27 + crouch * 8 - legTuck, 18 + crouch * 5 - legStride * 1.5, -12 - legTuck * 1.5]
+  ];
 
   return segmentIntersectsRect(
     start.x, start.y, end.x, end.y,
@@ -73,15 +83,20 @@ function bladeHitsFighter(attacker, defender) {
   ) || segmentIntersectsRect(
     start.x, start.y, end.x, end.y,
     defender.x - 15, torsoTop - padding, defender.x + 15, torsoBottom + padding
-  );
+  ) || legSegments.some(([x1, y1, x2, y2]) => segmentIntersectsRect(
+    start.x, start.y, end.x, end.y,
+    defender.x + Math.min(x1, x2) - 8,
+    defender.y + Math.min(y1, y2) - 8,
+    defender.x + Math.max(x1, x2) + 8,
+    defender.y + Math.max(y1, y2) + 8
+  ));
 }
 
 function resolveAttack(attacker, defender) {
   if (message) return;
   if (attacker.attack <= 0.18 && attacker.attack > 0 && !attacker.hitThisAttack) {
     const distance = (defender.x - attacker.x) * attacker.facing;
-    const vertical = Math.abs(defender.y - attacker.y);
-    if (canHit(distance, vertical, defender.dodging) && bladeHitsFighter(attacker, defender)) {
+    if (canHit(distance, defender.dodging) && bladeHitsFighter(attacker, defender)) {
       attacker.hitThisAttack = true;
       if (defender.parrying) {
         attacker.attack = 0;
