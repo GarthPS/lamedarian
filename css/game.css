@@ -49,6 +49,7 @@
     .engine-status { color: #a9cdb7; font-size: .7rem; }
 
     .frame {
+      position: relative;
       overflow: hidden;
       border: 1px solid #6c5843;
       border-radius: 10px;
@@ -63,6 +64,10 @@
       image-rendering: pixelated;
       touch-action: manipulation;
     }
+
+    .orientation-hint { display: none; }
+
+    .touch-controls { display: none; }
 
     footer {
       display: flex;
@@ -99,6 +104,27 @@
     button:hover { background: #61482b; }
     button:focus-visible { outline: 2px solid #f5ca78; outline-offset: 3px; }
 
+    .touch-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .touch-button {
+      min-width: 48px;
+      min-height: 48px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      font-weight: bold;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .touch-button.is-pressed {
+      background: #806037;
+      transform: translateY(2px);
+    }
+
     select {
       margin-left: 5px;
       border: 1px solid #625748;
@@ -119,4 +145,74 @@
       body { padding: 12px; }
       header { align-items: start; flex-direction: column; }
       .score { text-align: left; }
+    }
+
+    @media (max-width: 760px), (pointer: coarse) {
+      body {
+        min-height: 100svh;
+        padding: 8px;
+        place-items: start center;
+      }
+
+      main { width: min(100%, 960px); }
+
+      header {
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .subtitle,
+      .keyboard-instructions { display: none; }
+
+      .touch-controls {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .touch-button { flex: 1 1 auto; }
+
+      footer {
+        align-items: center;
+        justify-content: flex-start;
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .damage-info { font-size: .72rem; }
+    }
+
+    @media (max-width: 760px) and (orientation: portrait) {
+      .orientation-hint {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        padding: 24px;
+        color: #f5e9d0;
+        background: #160f12cc;
+        font-weight: bold;
+        text-align: center;
+        pointer-events: none;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+      body { padding: 4px 8px; }
+
+      main { width: min(100%, calc((100dvh - 155px) * 16 / 9), 960px); }
+
+      header { margin-bottom: 4px; }
+      h1 { font-size: 1.1rem; }
+      .score { font-size: .68rem; }
+      .touch-controls,
+      footer { margin-top: 4px; }
+      .touch-button { min-height: 42px; }
+      footer { gap: 5px; font-size: .74rem; }
+      select { padding: 4px 6px; }
+      button:not(.touch-button) { padding: 5px 8px; }
     }

@@ -20,12 +20,26 @@
     </header>
     <div class="frame">
       <canvas id="game" width="960" height="540" aria-label="Jeu de duel à l'épée"></canvas>
+      <p class="orientation-hint" role="status">Pour une meilleure expérience, tournez votre téléphone en mode paysage.</p>
+    </div>
+    <div class="touch-controls" id="touch-controls" aria-label="Commandes tactiles">
+      <div class="touch-group movement-controls">
+        <button class="touch-button" type="button" data-touch-action="left" aria-label="Aller à gauche">←</button>
+        <button class="touch-button" type="button" data-touch-action="right" aria-label="Aller à droite">→</button>
+      </div>
+      <div class="touch-group action-controls">
+        <button class="touch-button" type="button" data-touch-action="jump" aria-label="Sauter">Saut</button>
+        <button class="touch-button" type="button" data-touch-action="crouch" aria-label="S'accroupir ou esquiver">Bas</button>
+        <button class="touch-button" type="button" data-touch-action="attack" aria-label="Frapper">Frappe</button>
+        <button class="touch-button" type="button" data-touch-action="parry" aria-label="Parer en reculant">Parade</button>
+        <button class="touch-button" type="button" data-touch-action="dash" aria-label="Effectuer un dash">Dash</button>
+      </div>
     </div>
     <footer>
-      <div>
+      <div class="keyboard-instructions">
         Déplacement <kbd>←</kbd> <kbd>→</kbd> · Saut <kbd>↑</kbd> · Bas <kbd>↓</kbd> : accroupi / esquive (220 ms max) · Frapper <kbd>Espace</kbd> · Parer en recul <kbd>←</kbd>/<kbd>→</kbd> (220 ms max)
       </div>
-      <div>
+      <div class="keyboard-instructions">
         Dash : double-tap <kbd>←</kbd>/<kbd>→</kbd> · puis <kbd>↑</kbd> pour sauter ou <kbd>↓</kbd> pour rouler
       </div>
       <label for="difficulty">

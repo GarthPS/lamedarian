@@ -26,6 +26,7 @@ function fighter(x, color, accent, facing, player) {
   };
 }
 function resetRound() {
+  releaseAllTouchControls();
   keys.clear();
   lastDirectionTap.left = 0;
   lastDirectionTap.right = 0;
