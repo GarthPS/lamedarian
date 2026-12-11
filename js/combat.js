@@ -80,7 +80,7 @@ function resolveAttack(attacker, defender) {
   if (attacker.attack <= 0.18 && attacker.attack > 0 && !attacker.hitThisAttack) {
     const distance = (defender.x - attacker.x) * attacker.facing;
     const vertical = Math.abs(defender.y - attacker.y);
-    if (wasm.can_hit(distance, vertical, defender.dodging ? 1 : 0) && bladeHitsFighter(attacker, defender)) {
+    if (canHit(distance, vertical, defender.dodging) && bladeHitsFighter(attacker, defender)) {
       attacker.hitThisAttack = true;
       if (defender.parrying) {
         attacker.attack = 0;

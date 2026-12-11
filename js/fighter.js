@@ -59,7 +59,7 @@ function getRollSpeed(f) {
 function moveFighterHorizontally(f, dt) {
   let nextX = f.x + f.vx * dt;
   if (!f.rolling) {
-    f.x = wasm.integrate_position(f.x, f.vx, dt, arena.left, arena.right);
+    f.x = integratePosition(f.x, f.vx, dt, arena.left, arena.right);
     return;
   }
   while (nextX < arena.left || nextX > arena.right) {

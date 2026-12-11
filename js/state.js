@@ -3,7 +3,6 @@
 const keys = new Set();
 const lastDirectionTap = { left: 0, right: 0 };
 let difficulty;
-let wasm;
 let round = 1;
 let message = "";
 let paused = false;

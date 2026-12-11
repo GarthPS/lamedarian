@@ -27,14 +27,8 @@ function startGame() {
   resetRound();
   updateDamageInfo();
   bindInput();
-  loadWasm().then(({ integrate_position, can_hit }) => {
-    wasm = { integrate_position, can_hit };
-    engineStatus.textContent = "Moteur WebAssembly actif";
-    requestAnimationFrame(frame);
-  }, (error) => {
-    engineStatus.textContent = "Erreur de chargement WebAssembly";
-    console.error("Impossible de charger le moteur WebAssembly.", error);
-  });
+  engineStatus.textContent = "Moteur JavaScript actif";
+  requestAnimationFrame(frame);
 }
 
 startGame();
