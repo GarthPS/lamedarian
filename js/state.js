@@ -6,7 +6,6 @@ let difficulty;
 let round = 1;
 let message = "";
 let paused = false;
-let messageUntil = 0;
 let nextRoundTimeout;
 let keyRestartPending = false;
 let lastTime = 0;

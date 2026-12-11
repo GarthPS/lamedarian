@@ -116,13 +116,7 @@ function resolveAttack(attacker, defender) {
           defender.rolling = false;
           defender.dashTime = 0;
           message = attacker.player ? "Victoire !" : "Défaite…";
-          messageUntil = performance.now() + 2200;
           round += 1;
-          nextRoundTimeout = window.setTimeout(() => {
-            nextRoundTimeout = undefined;
-            keyRestartPending = false;
-            resetRound();
-          }, 2200);
         }
       }
     }

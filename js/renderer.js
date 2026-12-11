@@ -198,7 +198,7 @@ function draw() {
   drawFighter(rival);
   const defeatFallFinished = (hero.defeated && hero.fallTime >= defeatFallDuration) ||
     (rival.defeated && rival.fallTime >= defeatFallDuration);
-  if (message && defeatFallFinished && performance.now() < messageUntil) {
+  if (message && defeatFallFinished) {
     ctx.fillStyle = "#160f12cc";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#f5ca78";
@@ -207,7 +207,7 @@ function draw() {
     ctx.fillText(message, canvas.width / 2, canvas.height / 2);
     ctx.font = "18px Trebuchet MS, sans-serif";
     ctx.fillStyle = "#f5e9d0";
-    ctx.fillText("Le prochain duel commence…", canvas.width / 2, canvas.height / 2 + 38);
+    ctx.fillText("Appuyez sur une touche pour continuer", canvas.width / 2, canvas.height / 2 + 38);
     ctx.textAlign = "left";
   }
   if (paused) {
