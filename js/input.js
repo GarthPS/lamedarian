@@ -4,15 +4,7 @@ function bindInput() {
   window.addEventListener("keydown", (event) => {
     if (message) {
       event.preventDefault();
-      if (!keyRestartPending) {
-        clearTimeout(nextRoundTimeout);
-        keyRestartPending = true;
-        nextRoundTimeout = window.setTimeout(() => {
-          nextRoundTimeout = undefined;
-          keyRestartPending = false;
-          resetRound();
-        }, 500);
-      }
+      resetRound();
       return;
     }
     if ((event.key === "Escape" || event.key.toLowerCase() === "p") && !event.repeat) {
@@ -49,9 +41,6 @@ function bindInput() {
   });
   pauseButton.addEventListener("click", togglePause);
   document.querySelector("#restart").addEventListener("click", () => {
-    clearTimeout(nextRoundTimeout);
-    nextRoundTimeout = undefined;
-    keyRestartPending = false;
     round = 1;
     paused = false;
     pauseButton.textContent = "Pause";

@@ -6,8 +6,6 @@ let difficulty;
 let round = 1;
 let message = "";
 let paused = false;
-let nextRoundTimeout;
-let keyRestartPending = false;
 let lastTime = 0;
 let hero;
 let rival;
