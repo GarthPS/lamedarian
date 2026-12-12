@@ -5,4 +5,6 @@
 - augmenter la durée du stunt d'un contre
 - corriger l'ombre qui colle au pied
 - meilleur retour visuelle d'une frappe
-- 
+- changer le titre
+- jouer a deux ou plus
+- support du gamepad
