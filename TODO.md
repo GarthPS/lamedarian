@@ -1,0 +1,8 @@
+- basculer en plein écran lorsque sur mobile et en paysage
+- décompter les points
+- sauter sur le rebord
+- timeout obligatoire à la fin d'une manche
+- augmenter la durée du stunt d'un contre
+- corriger l'ombre qui colle au pied
+- meilleur retour visuelle d'une frappe
+- 
