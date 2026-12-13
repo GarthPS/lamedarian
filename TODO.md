@@ -1,4 +1,4 @@
-- basculer en plein écran lorsque sur mobile et en paysage
+- [x] basculer en plein écran lorsque sur mobile et en paysage
 - décompter les points
 - sauter sur le rebord
 - timeout obligatoire à la fin d'une manche

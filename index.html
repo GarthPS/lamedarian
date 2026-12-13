@@ -2,12 +2,12 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Lames d'arène</title>
   <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
-  <main>
+  <main inert>
     <header>
       <div>
         <h1>Lames d'arène</h1>
@@ -60,6 +60,13 @@
       <button id="restart" type="button">Recommencer</button>
     </footer>
   </main>
+  <div class="start-overlay" id="start-overlay" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <div class="start-card">
+      <h2 id="start-title">Prêt pour le duel&nbsp;?</h2>
+      <p>Sur téléphone, passez en mode paysage pour profiter du jeu.</p>
+      <button id="start-game" type="button" autofocus>Jouer</button>
+    </div>
+  </div>
   <script src="js/config.js"></script>
   <script src="js/state.js"></script>
   <script src="js/engine.js"></script>
