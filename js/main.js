@@ -10,7 +10,10 @@ const pauseButton = document.querySelector("#pause");
 const gameContent = document.querySelector("main");
 const startOverlay = document.querySelector("#start-overlay");
 const startButton = document.querySelector("#start-game");
+const touchDeviceQuery = window.matchMedia("(pointer: coarse)");
+const mobileLandscapeQuery = window.matchMedia("(max-width: 760px) and (orientation: landscape) and (pointer: coarse)");
 let gameStarted = false;
+let fullscreenNeedsGesture = false;
 
 function frame(time) {
   const dt = Math.min((time - lastTime) / 1000 || 0, 0.033);
@@ -29,32 +32,52 @@ function frame(time) {
     requestAnimationFrame(frame);
 }
 
+function requestGameFullscreen(landscapeOnly = true) {
+  if (
+    !gameStarted ||
+    !touchDeviceQuery.matches ||
+    (landscapeOnly && !mobileLandscapeQuery.matches) ||
+    document.fullscreenElement
+  ) return;
+  const requestFullscreen = document.documentElement.requestFullscreen;
+  if (typeof requestFullscreen !== "function") {
+    fullscreenNeedsGesture = false;
+    engineStatus.textContent = "Plein écran non pris en charge";
+    return;
+  }
+
+  try {
+    requestFullscreen.call(document.documentElement).then(() => {
+      fullscreenNeedsGesture = false;
+      engineStatus.textContent = "Moteur JavaScript actif";
+    }).catch((error) => {
+      fullscreenNeedsGesture = true;
+      engineStatus.textContent = "Touchez une commande pour réactiver le plein écran";
+      console.warn("Le mode plein écran n'a pas pu être activé.", error);
+    });
+  } catch (error) {
+    fullscreenNeedsGesture = true;
+    engineStatus.textContent = "Touchez une commande pour réactiver le plein écran";
+    console.warn("Le mode plein écran n'a pas pu être activé.", error);
+  }
+}
+
 function startGame() {
   if (gameStarted) return;
   gameStarted = true;
   engineStatus.textContent = "Moteur JavaScript actif";
-  if (window.matchMedia("(pointer: coarse)").matches) {
-    if (typeof document.documentElement.requestFullscreen !== "function") {
-      engineStatus.textContent = "Plein écran non pris en charge";
-    } else {
-      try {
-        document.documentElement.requestFullscreen().catch((error) => {
-          engineStatus.textContent = "Plein écran indisponible";
-          console.warn("Le mode plein écran n'a pas pu être activé.", error);
-        });
-      } catch (error) {
-        engineStatus.textContent = "Plein écran indisponible";
-        console.warn("Le mode plein écran n'a pas pu être activé.", error);
-      }
-    }
-  }
   startOverlay.hidden = true;
   gameContent.inert = false;
   difficulty = difficultySelect.value;
   resetRound();
   updateDamageInfo();
   bindInput();
+  requestGameFullscreen(false);
   requestAnimationFrame(frame);
 }
+
+mobileLandscapeQuery.addEventListener("change", (event) => {
+  if (event.matches) requestGameFullscreen();
+});
 
 startButton.addEventListener("click", startGame);

@@ -72,6 +72,7 @@ function handleTouchPointerDown(event) {
     return;
   }
   if (paused) return;
+  if (fullscreenNeedsGesture) requestGameFullscreen();
 
   const action = button.dataset.touchAction;
   let key = "";
